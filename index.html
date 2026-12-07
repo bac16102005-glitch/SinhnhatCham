@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday! 🎂</title>
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tải Font chữ dễ thương từ Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tải thư viện Canvas Confetti cho hiệu ứng pháo giấy -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Tải Tone.js để phát nhạc Happy Birthday nhẹ nhàng (không cần link mp3 ngoài) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(135deg, #fff0f5 0%, #ffe4ec 50%, #ffd6e4 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Hiệu ứng rung khi nhập sai mật khẩu */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* Hiệu ứng nổi bồng bềnh cho icon */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        /* Hiệu ứng mở dần nội dung chính */
+        @keyframes fadeInScale {
+            0% { opacity: 0; transform: scale(0.92) translateY(15px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-reveal {
+            animation: fadeInScale 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Hiệu ứng tim/bong bóng bay nền */
+        .floating-bg {
+            position: fixed;
+            bottom: -50px;
+            pointer-events: none;
+            z-index: 0;
+            animation: riseUp linear forwards;
+        }
+
+        @keyframes riseUp {
+            0% { transform: translateY(0) rotate(0deg); opacity: 0.7; }
+            100% { transform: translateY(-110vh) rotate(360deg); opacity: 0; }
+        }
+
+        /* Tùy chỉnh thanh cuộn cho lá thư nếu viết dài */
+        .letter-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .letter-scroll::-webkit-scrollbar-track {
+            background: #fff5f8;
+            border-radius: 10px;
+        }
+        .letter-scroll::-webkit-scrollbar-thumb {
+            background: #f9a8d4;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4 relative text-gray-700">
+
+    <!-- Container chứa các icon bay nền -->
+    <div id="bg-decorations"></div>
+
+    <!-- ========================================== -->
+    <!-- MÀN HÌNH 1: KHÓA MẬT KHẨU                  -->
+    <!-- ========================================== -->
+    <div id="lock-screen" class="relative z-10 w-full max-w-md bg-white/85 backdrop-blur-md rounded-3xl shadow-xl border border-pink-100 p-7 sm:p-9 text-center transition-all duration-500">
+        <!-- Icon ổ khóa dễ thương -->
+        <div class="w-20 h-20 mx-auto mb-5 bg-pink-100 rounded-full flex items-center justify-center text-4xl shadow-inner animate-float">
+            🔐
+        </div>
+
+        <h1 class="text-2xl sm:text-3xl font-bold text-pink-500 mb-2">
+            Hộp Quà Bí Mật
+        </h1>
+        <p class="text-sm sm:text-base text-gray-500 mb-6">
+            Nhập mật khẩu đặc biệt để mở món quà này nhé ✨
+        </p>
+
+        <!-- Ô hiển thị mật khẩu đã nhập -->
+        <div class="mb-4">
+            <input 
+                type="password" 
+                id="password-input" 
+                maxlength="8"
+                placeholder="••••••••"
+                readonly
+                class="w-full text-center text-2xl tracking-[0.4em] font-bold text-pink-600 bg-pink-50/70 border-2 border-pink-200 rounded-2xl py-3 px-4 focus:outline-none focus:border-pink-400 transition-colors"
+            >
+            <!-- Thông báo lỗi (không dùng alert) -->
+            <p id="error-msg" class="text-rose-500 text-xs sm:text-sm font-medium mt-2 h-5 opacity-0 transition-opacity duration-200">
+                Mật khẩu chưa đúng rồi, thử lại nha! 🙈
+            </p>
+        </div>
+
+        <!-- Bàn phím số dễ thương để bấm trên cả điện thoại lẫn máy tính -->
+        <div class="grid grid-cols-3 gap-2.5 sm:gap-3 max-w-[270px] mx-auto mb-5">
+            <button type="button" onclick="appendDigit('1')" class="keypad-btn bg-pink-50 hover:bg-pink-100 active:scale-95 text-pink-600 font-bold text-xl py-3 rounded-2xl shadow-sm border border-pink-100 transition">1</button>
+            <button type="button" onclick="appendDigit('2')" class="keypad-btn bg-pink-50 hover:bg-pink-100 active:scale-95 text-pink-600 font-bold text-xl py-3 rounded-2xl shadow-sm border border-pink-100 transition">2</button>
+            <button type="button" onclick="appendDigit('3')" class="keypad-btn bg-pink-50 hover:bg-pink-100 active:scale-95 text-pink-600 font-bold text-xl py-3 rounded-2xl shadow-sm border border-pink-100 transition">3</button>
+            <button type="button" onclick="appendDigit('4')" class="keypad-btn bg-pink-50 hover:bg-pink-100 active:scale-95 text-pink-600 font-bold text-xl py-3 rounded-2xl shadow-sm border border-pink-100 transition">4</button>
+            <button type="button" onclick="appendDigit('5')" class="keypad-btn bg-pink-50 hover:bg-pink-100 active:scale-95 text-pink-600 font-bold text-xl py-3 rounded-2xl shadow-sm border border-pink-100 transition">5</button>
+            <button type="button" onclick="appendDigit('6')" class="keypad-btn bg-pink-50 hover:bg-pink-100 active:scale-95 text-pink-600 font-bold text-xl py-3 rounded-2xl shadow-sm border border-pink-100 transition">6</button>
+            <button type="button" onclick="appendDigit('7')" class="keypad-btn bg-pink-50 hover:bg-pink-100 active:scale-95 text-pink-600 font-bold text-xl py-3 rounded-2xl shadow-sm border border-pink-100 transition">7</button>
+            <button type="button" onclick="appendDigit('8')" class="keypad-btn bg-pink-50 hover:bg-pink-100 active:scale-95 text-pink-600 font-bold text-xl py-3 rounded-2xl shadow-sm border border-pink-100 transition">8</button>
+            <button type="button" onclick="appendDigit('9')" class="keypad-btn bg-pink-50 hover:bg-pink-100 active:scale-95 text-pink-600 font-bold text-xl py-3 rounded-2xl shadow-sm border border-pink-100 transition">9</button>
+            
+            <!-- Nút Xóa hết -->
+            <button type="button" onclick="clearPassword()" class="bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-500 font-semibold text-sm py-3 rounded-2xl shadow-sm border border-rose-100 transition">Xóa</button>
+            <!-- Số 0 -->
+            <button type="button" onclick="appendDigit('0')" class="keypad-btn bg-pink-50 hover:bg-pink-100 active:scale-95 text-pink-600 font-bold text-xl py-3 rounded-2xl shadow-sm border border-pink-100 transition">0</button>
+            <!-- Nút Xóa 1 ký tự -->
+            <button type="button" onclick="backspacePassword()" class="bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-500 font-bold text-lg py-3 rounded-2xl shadow-sm border border-rose-100 transition">⌫</button>
+        </div>
+
+        <!-- Nút mở khóa -->
+        <button 
+            type="button" 
+            onclick="checkPassword()" 
+            class="w-full bg-gradient-to-r from-pink-400 to-rose-400 hover:from-pink-500 hover:to-rose-500 active:scale-[0.98] text-white font-bold text-base sm:text-lg py-3.5 rounded-2xl shadow-md shadow-pink-200 transition-all cursor-pointer"
+        >
+            Mở Quà Ngay 🎁
+        </button>
+
+        <p class="text-xs text-pink-400/80 mt-4">
+            Gợi ý: Ngày sinh đặc biệt (8 chữ số) 🌸
+        </p>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MÀN HÌNH 2: BÁNH SINH NHẬT -> BÓ HOA       -->
+    <!-- ========================================== -->
+    <div id="gift-screen" class="hidden relative z-10 w-full max-w-md bg-white/90 backdrop-blur-md rounded-3xl shadow-2xl border border-pink-100 p-7 sm:p-10 text-center">
+        <!-- Nút nhạc nhỏ gọn góc trên -->
+        <div class="flex justify-end mb-2">
+            <button onclick="toggleMusic()" class="music-toggle-btn inline-flex items-center gap-1.5 text-xs font-semibold bg-pink-100 hover:bg-pink-200 text-pink-600 px-3 py-1.5 rounded-full transition cursor-pointer">
+                <span class="music-icon">🎵</span>
+                <span class="music-text">Phát nhạc</span>
+            </button>
+        </div>
+
+        <!-- Bước 2A: Bánh sinh nhật -->
+        <div id="cake-step" class="py-4 transition-all duration-500">
+            <p class="text-sm font-semibold text-pink-400 uppercase tracking-wider mb-3">
+                22 • 02 • 2004
+            </p>
+            <div onclick="openBouquet()" class="cursor-pointer select-none inline-block group my-4">
+                <!-- Hình bánh sinh nhật SVG/Emoji lớn lung linh -->
+                <div class="w-36 h-36 sm:w-44 sm:h-44 mx-auto bg-gradient-to-b from-pink-50 to-rose-100 rounded-full flex items-center justify-center shadow-lg border-4 border-white animate-float group-hover:scale-105 transition-transform">
+                    <span class="text-7xl sm:text-8xl drop-shadow-sm">🎂</span>
+                </div>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold text-pink-500 mt-3 mb-2">
+                Happy Birthday Châm! ✨
+            </h2>
+            <p class="text-sm text-gray-500 animate-pulse">
+                Chạm vào chiếc bánh sinh nhật để nhận bất ngờ nhé 👆💖
+            </p>
+        </div>
+
+        <!-- Bước 2B: Bó hoa & Dòng cap chúc mừng (Ẩn ban đầu, hiện ra khi bấm bánh) -->
+        <div id="bouquet-step" class="hidden py-2">
+            <div class="w-40 h-40 sm:w-48 sm:h-48 mx-auto bg-gradient-to-tr from-pink-100 via-rose-50 to-amber-50 rounded-full flex items-center justify-center shadow-xl border-4 border-white mb-5 animate-float">
+                <span class="text-8xl sm:text-9xl drop-shadow-md">💐</span>
+            </div>
+
+            <div class="inline-block bg-pink-100/80 text-pink-600 text-xs font-bold px-3.5 py-1 rounded-full mb-3">
+                🌸 Dành tặng Châm 🌸
+            </div>
+
+            <h2 class="text-2xl sm:text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-rose-500 mb-3 leading-snug">
+                Chúc Mừng Sinh Nhật Châm! 🎉
+            </h2>
+
+            <p class="text-gray-600 text-sm sm:text-base leading-relaxed mb-7 px-2">
+                Chúc tuổi mới của Châm luôn rực rỡ, xinh đẹp như những đóa hoa này và lúc nào cũng ngập tràn niềm vui nhé! ✨🌷
+            </p>
+
+            <!-- Nút chuyển sang trang lời chúc -->
+            <button 
+                type="button" 
+                onclick="goToLetterScreen()" 
+                class="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-pink-400 to-rose-400 hover:from-pink-500 hover:to-rose-500 active:scale-95 text-white font-bold text-base py-3.5 px-6 rounded-2xl shadow-lg shadow-pink-200 transition cursor-pointer"
+            >
+                <span>Mở Lời Chúc Gửi Mi</span>
+                <span>💌</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MÀN HÌNH 3: TRANG LỜI CHÚC                 -->
+    <!-- ========================================== -->
+    <div id="birthday-screen" class="hidden relative z-10 w-full max-w-xl bg-white/92 backdrop-blur-md rounded-3xl shadow-2xl border border-pink-100 p-6 sm:p-9 text-center">
+        
+        <!-- Thanh điều hướng trên cùng: Quay lại bó hoa & Bật/tắt nhạc -->
+        <div class="flex items-center justify-between mb-4">
+            <button type="button" onclick="backToBouquet()" class="text-xs font-semibold text-pink-400 hover:text-pink-600 bg-pink-50 hover:bg-pink-100 px-3 py-1.5 rounded-full transition cursor-pointer">
+                ← Xem lại hoa 💐
+            </button>
+
+            <button type="button" onclick="toggleMusic()" class="music-toggle-btn inline-flex items-center gap-1.5 text-xs font-semibold bg-pink-100 hover:bg-pink-200 text-pink-600 px-3 py-1.5 rounded-full transition cursor-pointer">
+                <span class="music-icon">🎵</span>
+                <span class="music-text">Phát nhạc</span>
+            </button>
+        </div>
+
+        <!-- Header nhỏ xinh -->
+        <div class="mb-4">
+            <span class="text-3xl sm:text-4xl inline-block mb-1">💌</span>
+            <h1 class="text-xl sm:text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-rose-400">
+                Gửi Châm Nhân Ngày Đặc Biệt
+            </h1>
+            <p class="text-xs font-semibold text-pink-400 mt-0.5">
+                22 • 02 • 2004
+            </p>
+        </div>
+
+        <!-- KHU VỰC LỜI CHÚC -->
+        <div class="bg-pink-50/75 border border-pink-100 rounded-2xl p-5 sm:p-6 text-left shadow-inner mb-6 max-h-[58vh] overflow-y-auto letter-scroll">
+            <div id="custom-message" class="space-y-3.5 text-gray-700 text-sm sm:text-[15px] leading-relaxed font-medium">
+                <p>
+                    Đầu tiên, t ko giỏi viết thiệp hay viết thư, với lại chữ t không có đẹp nên t cũng ngại viết thiệp. Nên là xin phép t gửi cái này nhá.
+                </p>
+                <p>
+                    Quà t mua k bt mi có hợp ko? T ko hay mua đồ cho con gái, t chỉ mua đồ cho mẹ t thôi mà style người già quá:))). T lựa đồ kia cho mi t nghĩ là sẽ hợp.
+                </p>
+                <p>
+                    Vô vấn đề chính, chúc mừng sinh nhật Châm, chúc mi tuổi mới vui vẻ, lúc nào cũng xinh đẹp lạc quan và hạnh phúc. Chúc mi tiền lúc nào cx đầy túi. Niềm vui ở lại nỗi buồn thì né xa. Làm gì cũng gặp thuận lợi.
+                </p>
+                <p>
+                    À còn cái nữa, làm gì cx phải giữ sức khỏe mình trước, chăm lo bản thân hơn một xíu. Cố gắng nhé, cuộc sống không dễ dàng đâu, phụ nữ con gái thì lại càng thiệt thòi hơn. Lạc quan chứ đừng gồng mình quá, con người ai chả có lúc yếu đuối. Nào muốn khóc thì khóc thật to, t k giỏi an ủi ngkh, t chỉ biết lắng nghe thôi lúc nào cần người lắng nghe thì lúc nào cx được. Mi nói thì t nghe, lúc nào cần gì giúp thì cứ nói, t ko hứa trước sẽ giúp tất cả nhưng trong khả năng của t thì luôn sẵn sàng.
+                </p>
+                <p>
+                    Sắp tới thì k bt còn gặp đc mấy lần nữa. Mỗi người đều có và hành trình riêng của mình. Cũng cảm ơn vì đã may mắn gặp được những người tốt như mi. Cũng học được từ mi rất nhiều thứ. Ko ai hoàn hảo hết, mỗi người đều cố gắng hoàn thiện hơn mỗi ngày. Nếu mà trước đây có gì chưa phải thì xin hãy rộng lượng bỏ qua 🫰
+                </p>
+                <p>
+                    Viết đến đấy bí văn r:))) Nghĩ gì viết đó chứ k có cbi gì. À mà t rào trước:)))) đừng có locket nha má:)))) t ngại.
+                </p>
+                <p class="text-pink-600 font-bold pt-1">
+                    Lời cuối nhá, chúc mừng sinh nhật Châm. Tuổi mới hạnh phúc nhá🫶
+                </p>
+            </div>
+        </div>
+
+        <!-- Nút bắn thêm pháo giấy cho vui -->
+        <button 
+            type="button" 
+            onclick="fireConfetti()" 
+            class="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-pink-400 to-rose-400 hover:from-pink-500 hover:to-rose-500 active:scale-95 text-white font-bold text-sm sm:text-base px-6 py-3 rounded-2xl shadow-md shadow-pink-200 transition cursor-pointer"
+        >
+            <span>Thả Tim & Pháo Hoa</span>
+            <span>🎊</span>
+        </button>
+    </div>
+
+    <script>
+        // ==========================================
+        // CẤU HÌNH MẬT KHẨU
+        // ==========================================
+        const CORRECT_PASSWORD = "22022004";
+        let currentInput = "";
+        let isMusicPlaying = false;
+
+        const passwordInput = document.getElementById("password-input");
+        const errorMsg = document.getElementById("error-msg");
+        const lockScreen = document.getElementById("lock-screen");
+        const giftScreen = document.getElementById("gift-screen");
+        const birthdayScreen = document.getElementById("birthday-screen");
+
+        // Thêm số khi bấm phím
+        function appendDigit(digit) {
+            if (currentInput.length < 8) {
+                currentInput += digit;
+                updateDisplay();
+                hideError();
+                
+                // Tự động kiểm tra nếu đã nhập đủ 8 số
+                if (currentInput.length === 8) {
+                    setTimeout(checkPassword, 200);
+                }
+            }
+        }
+
+        // Xóa 1 ký tự cuối
+        function backspacePassword() {
+            currentInput = currentInput.slice(0, -1);
+            updateDisplay();
+            hideError();
+        }
+
+        // Xóa toàn bộ
+        function clearPassword() {
+            currentInput = "";
+            updateDisplay();
+            hideError();
+        }
+
+        // Cập nhật ô hiển thị
+        function updateDisplay() {
+            passwordInput.value = currentInput;
+        }
+
+        // Ẩn thông báo lỗi
+        function hideError() {
+            errorMsg.classList.remove("opacity-100");
+            errorMsg.classList.add("opacity-0");
+        }
+
+        // Kiểm tra mật khẩu
+        function checkPassword() {
+            if (currentInput === CORRECT_PASSWORD) {
+                unlockBirthdayPage();
+            } else {
+                // Hiệu ứng rung + hiện thông báo lỗi
+                lockScreen.classList.remove("animate-shake");
+                void lockScreen.offsetWidth; // trigger reflow để chạy lại animation
+                lockScreen.classList.add("animate-shake");
+
+                errorMsg.classList.remove("opacity-0");
+                errorMsg.classList.add("opacity-100");
+                
+                // Xóa mật khẩu sai sau 500ms để nhập lại
+                setTimeout(() => {
+                    clearPassword();
+                }, 600);
+            }
+        }
+
+        // Mở khóa sang màn hình 2 (Bánh sinh nhật)
+        function unlockBirthdayPage() {
+            lockScreen.style.opacity = "0";
+            lockScreen.style.transform = "scale(0.9)";
+            
+            setTimeout(() => {
+                lockScreen.classList.add("hidden");
+                giftScreen.classList.remove("hidden");
+                giftScreen.classList.add("animate-reveal");
+                
+                // Bắn pháo giấy nhẹ chào mừng
+                fireConfetti();
+            }, 400);
+        }
+
+        // Bấm vào bánh sinh nhật -> Hiện bó hoa & dòng cap chúc mừng
+        function openBouquet() {
+            const cakeStep = document.getElementById("cake-step");
+            const bouquetStep = document.getElementById("bouquet-step");
+
+            cakeStep.style.opacity = "0";
+            cakeStep.style.transform = "scale(0.9)";
+
+            setTimeout(() => {
+                cakeStep.classList.add("hidden");
+                bouquetStep.classList.remove("hidden");
+                bouquetStep.classList.add("animate-reveal");
+                fireConfetti();
+            }, 250);
+        }
+
+        // Chuyển từ màn hình bó hoa sang màn hình 3 (Trang lời chúc)
+        function goToLetterScreen() {
+            giftScreen.style.opacity = "0";
+            giftScreen.style.transform = "scale(0.95)";
+
+            setTimeout(() => {
+                giftScreen.classList.add("hidden");
+                birthdayScreen.classList.remove("hidden");
+                birthdayScreen.classList.add("animate-reveal");
+                fireConfetti();
+            }, 300);
+        }
+
+        // Quay lại xem bó hoa nếu muốn
+        function backToBouquet() {
+            birthdayScreen.classList.add("hidden");
+            giftScreen.style.opacity = "1";
+            giftScreen.style.transform = "scale(1)";
+            giftScreen.classList.remove("hidden");
+            giftScreen.classList.add("animate-reveal");
+        }
+
+        // Hiệu ứng pháo giấy tông hồng & pastel
+        function fireConfetti() {
+            if (typeof confetti === "function") {
+                confetti({
+                    particleCount: 85,
+                    spread: 75,
+                    origin: { y: 0.6 },
+                    colors: ['#ff8fab', '#ffb3c6', '#ffc2d1', '#ffe5ec', '#ffd166', '#ffffff']
+                });
+            }
+        }
+
+        // Tạo hiệu ứng icon hồng dễ thương bay nhẹ ở nền
+        function createFloatingDecorations() {
+            const container = document.getElementById("bg-decorations");
+            const icons = ["🌸", "💖", "✨", "🌷", "🎀", "🤍"];
+            
+            setInterval(() => {
+                const el = document.createElement("div");
+                el.className = "floating-bg text-lg sm:text-2xl select-none";
+                el.textContent = icons[Math.floor(Math.random() * icons.length)];
+                el.style.left = Math.random() * 100 + "vw";
+                
+                const duration = 6 + Math.random() * 6;
+                el.style.animationDuration = duration + "s";
+                
+                container.appendChild(el);
+                
+                setTimeout(() => {
+                    el.remove();
+                }, duration * 1000);
+            }, 900);
+        }
+
+        // Phát giai điệu Happy Birthday hộp nhạc nhẹ nhàng bằng Tone.js
+        async function toggleMusic() {
+            const btnTexts = document.querySelectorAll(".music-text");
+            const btnIcons = document.querySelectorAll(".music-icon");
+
+            if (!isMusicPlaying) {
+                await Tone.start();
+                const synth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: "sine" },
+                    envelope: { attack: 0.05, decay: 0.3, sustain: 0.2, release: 0.8 }
+                }).toDestination();
+                synth.volume.value = -8;
+
+                // Giai điệu Happy Birthday
+                const notes = [
+                    { note: "C4", dur: "8n", time: 0 },
+                    { note: "C4", dur: "8n", time: 0.35 },
+                    { note: "D4", dur: "4n", time: 0.7 },
+                    { note: "C4", dur: "4n", time: 1.3 },
+                    { note: "F4", dur: "4n", time: 1.9 },
+                    { note: "E4", dur: "2n", time: 2.5 },
+
+                    { note: "C4", dur: "8n", time: 3.5 },
+                    { note: "C4", dur: "8n", time: 3.85 },
+                    { note: "D4", dur: "4n", time: 4.2 },
+                    { note: "C4", dur: "4n", time: 4.8 },
+                    { note: "G4", dur: "4n", time: 5.4 },
+                    { note: "F4", dur: "2n", time: 6.0 },
+
+                    { note: "C4", dur: "8n", time: 7.0 },
+                    { note: "C4", dur: "8n", time: 7.35 },
+                    { note: "C5", dur: "4n", time: 7.7 },
+                    { note: "A4", dur: "4n", time: 8.3 },
+                    { note: "F4", dur: "4n", time: 8.9 },
+                    { note: "E4", dur: "4n", time: 9.5 },
+                    { note: "D4", dur: "2n", time: 10.1 },
+
+                    { note: "Bb4", dur: "8n", time: 11.1 },
+                    { note: "Bb4", dur: "8n", time: 11.45 },
+                    { note: "A4", dur: "4n", time: 11.8 },
+                    { note: "F4", dur: "4n", time: 12.4 },
+                    { note: "G4", dur: "4n", time: 13.0 },
+                    { note: "F4", dur: "2n", time: 13.6 }
+                ];
+
+                Tone.Transport.cancel();
+                notes.forEach(n => {
+                    Tone.Transport.schedule((time) => {
+                        synth.triggerAttackRelease(n.note, n.dur, time);
+                    }, n.time);
+                });
+
+                Tone.Transport.loop = true;
+                Tone.Transport.loopEnd = 15;
+                Tone.Transport.start();
+
+                isMusicPlaying = true;
+                btnTexts.forEach(el => el.textContent = "Tắt nhạc");
+                btnIcons.forEach(el => el.textContent = "🎶");
+            } else {
+                Tone.Transport.stop();
+                isMusicPlaying = false;
+                btnTexts.forEach(el => el.textContent = "Phát nhạc");
+                btnIcons.forEach(el => el.textContent = "🎵");
+            }
+        }
+
+        // Khởi chạy hiệu ứng nền khi tải trang
+        window.onload = function() {
+            createFloatingDecorations();
+        };
+    </script>
+</body>
+</html>
